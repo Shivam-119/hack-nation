@@ -21,10 +21,12 @@ def get_provider(network: Network) -> SocialProvider:
             from vc_brain.sourcing.socials.providers.twitter_apify import ApifyTwitterProvider
 
             return ApifyTwitterProvider()
-        if choice == "twitterapi_io" and config.twitterapi_io_key:
+        if (choice == "twitterapi_io" and config.twitterapi_io_key) or (
+            choice == "blipbird" and config.blipbird_api_key
+        ):
             from vc_brain.sourcing.socials.providers.twitter_apiio import TwitterApiIoProvider
 
-            return TwitterApiIoProvider()
+            return TwitterApiIoProvider(blipbird=choice == "blipbird")
         return MockProvider("twitter")
 
     if network == "linkedin":
@@ -48,4 +50,4 @@ def get_graph_provider(network: Network) -> SocialProvider:
     return MockProvider(network)
 
 
-__all__ = ["get_provider", "get_graph_provider", "SocialProvider", "MockProvider"]
+__all__ = ["MockProvider", "SocialProvider", "get_graph_provider", "get_provider"]

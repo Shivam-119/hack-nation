@@ -1,10 +1,8 @@
-"""Twitter/X via TwitterAPI.io — optional pay-as-you-go swap (real-time X).
+"""X provider for the TwitterAPI.io response format.
 
-Pennies per call but needs a small prepaid balance, so it is OFF unless
-`SOCIALS_TWITTER_PROVIDER=twitterapi_io` and `TWITTERAPI_IO_KEY` are both set.
-Same `SocialProvider` surface as the Apify/Mock backends; defensive parsing +
-fail-soft. Endpoint paths/fields follow TwitterAPI.io's REST API and are read
-tolerantly so minor response-shape changes don't break the pipeline.
+The original service has closed. Select `SOCIALS_TWITTER_PROVIDER=blipbird`
+and set `BLIPBIRD_API_KEY` for paid reads. Fetch only the first page per
+endpoint and apply the scanner limits locally. The graph uses Mock.
 """
 
 from __future__ import annotations
@@ -30,8 +28,9 @@ class TwitterApiIoProvider:
     network = "twitter"
     BASE = "https://api.twitterapi.io"
 
-    def __init__(self) -> None:
-        self._key = config.twitterapi_io_key
+    def __init__(self, *, blipbird: bool = False) -> None:
+        self._base = "https://api.blipbird.com" if blipbird else self.BASE
+        self._key = config.blipbird_api_key if blipbird else config.twitterapi_io_key
         self._post_limit = config.socials_post_limit
         self._follower_sample = config.socials_follower_sample
 
@@ -49,12 +48,14 @@ class TwitterApiIoProvider:
             url=pick(user, "url", "profileUrl", default=f"https://twitter.com/{h}"),
             followers=int(pick(user, "followers", "followersCount", default=0) or 0),
             following=int(pick(user, "following", "followingCount", default=0) or 0),
-            verified=bool(pick(user, "isVerified", "verified", default=False)),
+            verified=bool(pick(user, "isVerified", "verified", "isBlueVerified", default=False)),
             raw=user,
         )
 
     async def get_posts(self, handle: str, limit: int = 50) -> list[SocialPost]:
         limit = min(limit, self._post_limit)
+        if limit <= 0:
+            return []
         h = normalize_handle(handle)
         data = await self._get("/twitter/user/last_tweets", {"userName": h})
         tweets = _unwrap_list(data, "tweets", "data")
@@ -81,6 +82,8 @@ class TwitterApiIoProvider:
         self, posts: list[SocialPost], limit_per_post: int = 20
     ) -> list[SocialComment]:
         limit_per_post = min(limit_per_post, config.socials_comment_limit)
+        if limit_per_post <= 0:
+            return []
         out: list[SocialComment] = []
         for p in posts[:_POSTS_FOR_COMMENTS]:
             tid = _tweet_id(p.url)
@@ -150,7 +153,7 @@ class TwitterApiIoProvider:
             return {}
         try:
             async with httpx.AsyncClient(headers={"X-API-Key": self._key}) as client:
-                resp = await client.get(f"{self.BASE}{path}", params=params, timeout=60)
+                resp = await client.get(f"{self._base}{path}", params=params, timeout=60)
                 if resp.status_code >= 300:
                     return {}
                 return resp.json()
@@ -182,4 +185,8 @@ def _unwrap_list(data: Any, *keys: str) -> list[dict[str, Any]]:
             v = data.get(k)
             if isinstance(v, list):
                 return v
+        # User timelines wrap tweets in data.tweets. Replies use a top-level list.
+        nested = data.get("data")
+        if isinstance(nested, dict) and isinstance(nested.get("tweets"), list) and "tweets" in keys:
+            return nested["tweets"]
     return []
