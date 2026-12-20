@@ -29,7 +29,7 @@ class Config:
     # Data-access is opt-in and cost-capped. Providers default to "mock" so the
     # tool always runs at $0; live providers activate only when selected AND
     # their token is present. Apify covers both networks under its free monthly
-    # credit; TwitterAPI.io is an optional pay-as-you-go swap for real-time X.
+    # credit. Blipbird is an optional paid provider for X.
     apify_token: str = ""
     # Verified free-tier friendly (2026). apidojo/* block free accounts (return
     # {"noResults":true}); kaitoeasyapi cheapest tweet actor works on the $5
@@ -39,7 +39,8 @@ class Config:
     apify_twitter_followers_actor: str = "kaitoeasyapi/premium-x-follower-scraper-following-data"
     apify_linkedin_actor: str = "apimaestro/linkedin-profile-posts"
     twitterapi_io_key: str = ""
-    socials_twitter_provider: str = "mock"  # mock | apify | twitterapi_io
+    blipbird_api_key: str = ""
+    socials_twitter_provider: str = "mock"  # mock | apify | twitterapi_io | blipbird
     socials_linkedin_provider: str = "mock"  # mock | apify
     socials_post_limit: int = 30  # cost cap: max posts fetched per handle
     socials_follower_sample: int = 200  # cost cap: max follower/following edges sampled
@@ -104,6 +105,7 @@ class Config:
             ),
             apify_linkedin_actor=os.getenv("APIFY_LINKEDIN_ACTOR", "apimaestro/linkedin-profile-posts"),
             twitterapi_io_key=os.getenv("TWITTERAPI_IO_KEY", ""),
+            blipbird_api_key=os.getenv("BLIPBIRD_API_KEY", "").strip(),
             socials_twitter_provider=os.getenv("SOCIALS_TWITTER_PROVIDER", "mock"),
             socials_linkedin_provider=os.getenv("SOCIALS_LINKEDIN_PROVIDER", "mock"),
             socials_post_limit=int(os.getenv("SOCIALS_POST_LIMIT", "30")),

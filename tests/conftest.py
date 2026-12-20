@@ -19,6 +19,7 @@ _CREDENTIAL_FIELDS = (
     "tavily_api_key",
     "apify_token",
     "twitterapi_io_key",
+    "blipbird_api_key",
     "openai_api_key",
     "anthropic_api_key",
     "github_token",
